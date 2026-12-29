@@ -22,3 +22,20 @@ for (const t of ['contextmenu', 'dragstart']) document.addEventListener(t, e => 
   envoyer(w);
   d.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-mail]')) envoyer([plus('site_visites/' + jour, ['mail'])]); });
 })();
+
+/* Accueil « Grande toile » : les œuvres se remplacent toutes les 4 secondes.
+   Le visiteur peut arrêter, et rien ne bouge si son appareil demande moins d'animations. */
+function diaporama(z) {
+  const F = [...z.querySelectorAll('figure')], d = z.ownerDocument, w = d.defaultView, bar = z.querySelector('.dc');
+  if (F.length < 2 || !bar) return;
+  let i = 0, arret = w.matchMedia('(prefers-reduced-motion: reduce)').matches, h = 0;
+  const pause = d.createElement('button'); pause.type = 'button'; pause.className = 'dp';
+  const P = F.map((f, n) => { const b = d.createElement('button'); b.type = 'button'; b.className = 'dn'; b.setAttribute('aria-label', f.dataset.t); b.addEventListener('click', () => { arret = true; aller(n); }); return b; });
+  bar.append(pause, ...P);
+  const etat = () => { pause.classList.toggle('lire', arret); pause.setAttribute('aria-label', arret ? z.dataset.lire : z.dataset.pause); P.forEach((b, n) => b.setAttribute('aria-current', n === i ? 'true' : 'false')); };
+  function aller(n) { i = n; F.forEach((f, k) => f.classList.toggle('on', k === n)); etat(); relancer(); }
+  function relancer() { clearInterval(h); if (!arret) h = setInterval(() => { if (!z.isConnected) return clearInterval(h); if (!d.hidden && !z.querySelector('a:focus-visible')) aller((i + 1) % F.length); }, 4000); }
+  pause.addEventListener('click', () => { arret = !arret; etat(); relancer(); });
+  bar.hidden = false; etat(); relancer();
+}
+document.querySelectorAll('[data-dia]').forEach(diaporama);
